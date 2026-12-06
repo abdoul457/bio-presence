@@ -6,6 +6,7 @@ from postgrest.exceptions import APIError
 
 from db import obtenir_client
 from pointage import maintenant
+from seance import indexer_classes_par_seance
 
 
 st.title("Séances")
@@ -23,12 +24,30 @@ try:
         .execute()
         .data
     )
-except (APIError, httpx.HTTPError, RuntimeError, ValueError) as exc:
-    st.error(
-        "Impossible de charger les séances depuis Supabase. "
-        f"Erreur : {type(exc).__name__}."
+    associations = (
+        client.table("seance_classe")
+        .select("seance_id,classe")
+        .execute()
+        .data
     )
+except (APIError, httpx.HTTPError, RuntimeError, ValueError) as exc:
+    if isinstance(exc, APIError) and exc.code in {
+        "42P01",
+        "PGRST204",
+        "PGRST205",
+    }:
+        st.error(
+            "La prise en charge des séances multi-classes n'est pas configurée. "
+            "Exécutez schema_seance_classes.sql dans Supabase."
+        )
+    else:
+        st.error(
+            "Impossible de charger les séances depuis Supabase. "
+            f"Erreur : {type(exc).__name__}."
+        )
     st.stop()
+
+classes_par_seance = indexer_classes_par_seance(associations)
 
 with st.container(border=True):
     st.subheader("Créer une séance")
@@ -38,7 +57,11 @@ with st.container(border=True):
         date_heure_actuelle = maintenant()
         with st.form("formulaire_creation_seance"):
             intitule = st.text_input("Intitulé")
-            classe = st.selectbox("Classe", options=classes)
+            classes_selectionnees = st.multiselect(
+                "Classes",
+                options=classes,
+                placeholder="Choisissez une ou plusieurs classes",
+            )
             date_seance = st.date_input(
                 "Date",
                 value=date_heure_actuelle.date(),
@@ -54,21 +77,24 @@ with st.container(border=True):
             intitule = intitule.strip()
             if not intitule:
                 st.error("Champ vide : saisissez l'intitulé de la séance.")
+            elif not classes_selectionnees:
+                st.error("Sélectionnez au moins une classe.")
             else:
                 try:
-                    client.table("seance").insert(
+                    client.rpc(
+                        "creer_seance_avec_classes",
                         {
-                            "intitule": intitule,
-                            "classe": classe,
-                            "date_seance": date_seance.isoformat(),
-                            "heure_debut": heure_debut.isoformat(),
-                        }
+                            "p_intitule": intitule,
+                            "p_classes": classes_selectionnees,
+                            "p_date_seance": date_seance.isoformat(),
+                            "p_heure_debut": heure_debut.isoformat(),
+                        },
                     ).execute()
                 except APIError as exc:
                     if exc.code == "23505":
                         st.error(
-                            "Une séance existe déjà pour cette classe, "
-                            "cette date et cette heure."
+                            "Une séance existe déjà pour au moins une des classes "
+                            "sélectionnées, à cette date et cette heure."
                         )
                     else:
                         st.error(f"Erreur Supabase (code {exc.code or 'inconnu'}).")
@@ -84,13 +110,36 @@ with st.container(border=True):
     if seances:
         filtre_classe = st.selectbox(
             "Filtrer par classe",
-            options=["Toutes"] + sorted({seance["classe"] for seance in seances}),
+            options=["Toutes"] + sorted(
+                {
+                    classe
+                    for seance in seances
+                    for classe in classes_par_seance.get(
+                        seance["id"], {seance["classe"]}
+                    )
+                }
+            ),
         )
         seances_visibles = [
             seance
             for seance in seances
-            if filtre_classe == "Toutes" or seance["classe"] == filtre_classe
+            if filtre_classe == "Toutes"
+            or filtre_classe
+            in classes_par_seance.get(seance["id"], {seance["classe"]})
         ]
-        st.dataframe(seances_visibles, width="stretch", hide_index=True)
+        tableau_seances = [
+            {
+                "Intitulé": seance["intitule"],
+                "Classes": ", ".join(
+                    sorted(
+                        classes_par_seance.get(seance["id"], {seance["classe"]})
+                    )
+                ),
+                "Date": seance["date_seance"],
+                "Heure de début": str(seance["heure_debut"])[:5],
+            }
+            for seance in seances_visibles
+        ]
+        st.dataframe(tableau_seances, width="stretch", hide_index=True)
     else:
         st.info("Aucune séance n'est enregistrée.")

@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from db import obtenir_client
 from pointage import maintenant
 from regles import calculer_taux_presence, generer_csv, statut_sans_pointage
+from seance import indexer_classes_par_seance
 from style import STYLES_STATUTS
 
 
@@ -42,7 +43,7 @@ with st.container(border=True):
             icon=":material/event_available:",
             width="stretch",
         )
-        st.caption("Planifier une séance pour une classe.")
+        st.caption("Planifier une séance pour une ou plusieurs classes.")
     with col_etudiants:
         st.page_link(
             "vues/etudiants.py",
@@ -74,6 +75,12 @@ try:
         .execute()
         .data
     )
+    associations_seances = (
+        client.table("seance_classe")
+        .select("seance_id,classe")
+        .execute()
+        .data
+    )
     etudiants = (
         client.table("etudiant")
         .select("matricule,nom,prenom,classe")
@@ -87,11 +94,19 @@ try:
         .data
     )
 except (APIError, httpx.HTTPError, RuntimeError, ValueError) as exc:
-    st.error(
-        "Impossible de charger le tableau de bord depuis Supabase. "
-        f"Erreur : {type(exc).__name__}."
-    )
+    if isinstance(exc, APIError) and "seance_classe" in str(exc).casefold():
+        st.error(
+            "La prise en charge des séances multi-classes n'est pas configurée. "
+            "Exécutez schema_seance_classes.sql dans Supabase."
+        )
+    else:
+        st.error(
+            "Impossible de charger le tableau de bord depuis Supabase. "
+            f"Erreur : {type(exc).__name__}."
+        )
     st.stop()
+
+classes_par_seance = indexer_classes_par_seance(associations_seances)
 
 if not seances:
     st.info("Aucune séance n'est enregistrée.")
@@ -101,8 +116,9 @@ with st.container(border=True):
     st.subheader("Séance à consulter")
     seances_par_libelle = {
         (
-            f'{seance["intitule"]} — {seance["classe"]} — '
-            f'{seance["date_seance"]} à {str(seance["heure_debut"])[:5]}'
+            f'{seance["intitule"]} — '
+            f'{", ".join(sorted(classes_par_seance.get(seance["id"], {seance["classe"]})))} '
+            f'— {seance["date_seance"]} à {str(seance["heure_debut"])[:5]}'
         ): seance
         for seance in seances
     }
@@ -118,9 +134,10 @@ debut = datetime.combine(date_seance, heure_debut)
 fin_delai = debut + timedelta(minutes=60)
 instant = maintenant()
 maintenant_sans_fuseau = instant.replace(tzinfo=None)
+classes_seance = classes_par_seance.get(seance["id"], {seance["classe"]})
 
 inscrits = sorted(
-    (etudiant for etudiant in etudiants if etudiant["classe"] == seance["classe"]),
+    (etudiant for etudiant in etudiants if etudiant["classe"] in classes_seance),
     key=lambda etudiant: (etudiant["nom"], etudiant["prenom"]),
 )
 presences_seance = [

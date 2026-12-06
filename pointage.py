@@ -76,14 +76,26 @@ def enregistrer_pointage(
                 matricule=etudiant["matricule"],
             )
             matricule_evenement = etudiant["matricule"]
-            seances = (
-                client.table("seance")
-                .select("id,intitule,classe,date_seance,heure_debut")
+            associations_seances = (
+                client.table("seance_classe")
+                .select("seance_id")
                 .eq("classe", etudiant["classe"])
-                .eq("date_seance", instant.date().isoformat())
                 .execute()
                 .data
             )
+            ids_seances = [
+                association["seance_id"] for association in associations_seances
+            ]
+            seances = []
+            if ids_seances:
+                seances = (
+                    client.table("seance")
+                    .select("id,intitule,classe,date_seance,heure_debut")
+                    .in_("id", ids_seances)
+                    .eq("date_seance", instant.date().isoformat())
+                    .execute()
+                    .data
+                )
 
             seances_ouvertes = []
             for seance in seances:
@@ -186,6 +198,11 @@ def enregistrer_pointage(
     except APIError as exc:
         code = exc.code or ""
         erreur = str(exc).casefold()
+        if "seance_classe" in erreur:
+            raise RuntimeError(
+                "Les séances multi-classes ne sont pas configurées. "
+                "Exécutez schema_seance_classes.sql dans Supabase."
+            ) from exc
         if code in {"42P01", "42703", "PGRST204", "PGRST205"} or (
             ("empreinte" in erreur or "evenement_pointage" in erreur)
             and ("schema cache" in erreur or "does not exist" in erreur)

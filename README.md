@@ -32,9 +32,10 @@ Dans le **SQL Editor** de Supabase, exécutez les scripts dans cet ordre :
 
 1. `schema.sql` crée les tables des étudiants, des séances et des présences.
 2. `schema_pointage.sql` ajoute les tables et colonnes utilisées pour les passages réels. Exécutez ce script une seule fois après `schema.sql`.
-3. Remplissez `donnees_etudiants.sql` avec les vrais étudiants, puis exécutez-le.
+3. `schema_seance_classes.sql` active les séances communes à plusieurs classes et associe les séances existantes à leur classe actuelle. Exécutez ce script une seule fois après les deux précédents.
+4. Remplissez `donnees_etudiants.sql` avec les vrais étudiants, puis exécutez-le.
 
-Le modèle d'étudiants est vide tant que l'équipe n'y a pas ajouté ses données. Si l'application indique que les tables du pointage réel sont absentes, exécutez `schema_pointage.sql` dans Supabase.
+Le modèle d'étudiants est vide tant que l'équipe n'y a pas ajouté ses données. Si l'application indique que les tables du pointage réel sont absentes, exécutez `schema_pointage.sql` dans Supabase. Pour utiliser les séances multi-classes, exécutez aussi `schema_seance_classes.sql`.
 
 Créez `.streamlit/secrets.toml` avec les valeurs de votre projet :
 
@@ -88,7 +89,7 @@ Pour lire une carte QR, ouvrez l'application avec une adresse **HTTPS** ou **loc
 
 1. Connectez-vous comme responsable.
 2. Ouvrez la page **Séances**.
-3. Saisissez l'intitulé, choisissez une classe, une date et l'heure de début, puis créez la séance.
+3. Saisissez l'intitulé, choisissez une ou plusieurs classes, une date et l'heure de début, puis créez la séance. Le pointage s'applique à tous les étudiants des classes sélectionnées.
 4. Pour tester un passage, utilisez une séance du jour et vérifiez que l'heure actuelle se trouve dans sa plage d'ouverture.
 
 Une classe ne peut pas avoir deux séances à la même date et à la même heure.
