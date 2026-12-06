@@ -1,0 +1,32 @@
+.streamlit/secrets.toml
+
+# Environnements virtuels et secrets locaux
+.venv/
+venv/
+env/
+ENV/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*$py.class
+secrets.toml
+
+# Données personnelles des étudiants
+donnees_etudiants.sql
+
+# Caches et fichiers générés par Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Fichiers système et éditeurs
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~

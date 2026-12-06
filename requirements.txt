@@ -1,0 +1,8 @@
+streamlit>=1.68,<2
+supabase
+tzdata
+opencv-python-headless
+pyserial
+qrcode[pil]
+pyfingerprint
+pandas
