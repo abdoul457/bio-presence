@@ -54,6 +54,24 @@ Ne partagez pas ce fichier et ne publiez jamais la clé secrète. `.streamlit/se
 
 Le pointage est public. Le mot de passe responsable donne accès au tableau de bord, aux fiches étudiants, aux liens d'empreintes, aux séances et à l'historique.
 
+## Déployer sur Streamlit Community Cloud
+
+1. Envoyez les derniers changements sur GitHub.
+2. Connectez-vous à [Streamlit Community Cloud](https://share.streamlit.io/) avec GitHub et créez une application.
+3. Sélectionnez le dépôt `abdoul457/bio-presence`, la branche `main` et le fichier principal `app.py`.
+4. Dans les paramètres avancés, choisissez Python 3.11 ou plus récent.
+5. Dans **Secrets**, collez les mêmes clés que dans votre fichier local `.streamlit/secrets.toml`, avec les vraies valeurs de votre projet Supabase et un mot de passe responsable fort :
+
+   ```toml
+   SUPABASE_URL = "https://votre-projet.supabase.co"
+   SUPABASE_SECRET_KEY = "votre-cle-secrete"
+   MOT_DE_PASSE_RESPONSABLE = "votre-mot-de-passe"
+   ```
+
+6. Lancez le déploiement. L'application utilise `st.secrets` sur Streamlit Cloud et le fichier local `.streamlit/secrets.toml` pendant le développement. Ne publiez jamais ces valeurs sur GitHub.
+
+L'application web hébergée ne peut pas accéder au lecteur R307 branché à votre ordinateur. Laissez le lecteur connecté à l'ordinateur local qui exécute la commande `lecteur.lecteur_empreinte`; il communique avec Supabase. L'accès à la caméra QR fonctionne sur l'adresse HTTPS fournie par Streamlit Cloud.
+
 ## Fonctionnement du pointage
 
 - L'étudiant peut s'identifier avec son empreinte, une carte QR ou la saisie de secours du matricule.

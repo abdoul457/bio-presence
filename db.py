@@ -1,25 +1,19 @@
-import tomllib
 from functools import lru_cache
-from pathlib import Path
 
+import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import Client, create_client
 
 
 @lru_cache(maxsize=1)
 def obtenir_client() -> Client:
-    """Crée et met en cache le client Supabase depuis le fichier de secrets."""
-    chemin_secrets = Path(__file__).parent / ".streamlit" / "secrets.toml"
+    """Crée et met en cache le client Supabase depuis les secrets Streamlit."""
     try:
-        with chemin_secrets.open("rb") as fichier:
-            secrets = tomllib.load(fichier)
-    except FileNotFoundError as exc:
+        secrets = st.secrets
+    except StreamlitSecretNotFoundError as exc:
         raise RuntimeError(
             "Configurez SUPABASE_URL et SUPABASE_SECRET_KEY dans "
-            ".streamlit/secrets.toml."
-        ) from exc
-    except tomllib.TOMLDecodeError as exc:
-        raise RuntimeError(
-            "Le fichier .streamlit/secrets.toml contient une erreur de format."
+            "les secrets Streamlit ou dans .streamlit/secrets.toml."
         ) from exc
 
     try:
@@ -28,7 +22,7 @@ def obtenir_client() -> Client:
     except KeyError as exc:
         raise RuntimeError(
             "Configurez SUPABASE_URL et SUPABASE_SECRET_KEY dans "
-            ".streamlit/secrets.toml."
+            "les secrets Streamlit ou dans .streamlit/secrets.toml."
         ) from exc
 
     if (
