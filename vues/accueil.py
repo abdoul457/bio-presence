@@ -23,43 +23,18 @@ IMAGES_ACCUEIL = (
     ),
 )
 INDEX_IMAGE_KEY = "bp_accueil_index_image"
-IMAGE_PAUSE_KEY = "bp_accueil_images_en_pause"
 IMAGE_CHANGEE_KEY = "bp_accueil_image_changee_le"
 
 if INDEX_IMAGE_KEY not in st.session_state:
     st.session_state[INDEX_IMAGE_KEY] = 0
-if IMAGE_PAUSE_KEY not in st.session_state:
-    st.session_state[IMAGE_PAUSE_KEY] = False
 if IMAGE_CHANGEE_KEY not in st.session_state:
-    st.session_state[IMAGE_CHANGEE_KEY] = time.monotonic()
-
-
-def afficher_image_precedente() -> None:
-    st.session_state[INDEX_IMAGE_KEY] = (
-        st.session_state[INDEX_IMAGE_KEY] - 1
-    ) % len(IMAGES_ACCUEIL)
-    st.session_state[IMAGE_CHANGEE_KEY] = time.monotonic()
-
-
-def afficher_image_suivante() -> None:
-    st.session_state[INDEX_IMAGE_KEY] = (
-        st.session_state[INDEX_IMAGE_KEY] + 1
-    ) % len(IMAGES_ACCUEIL)
-    st.session_state[IMAGE_CHANGEE_KEY] = time.monotonic()
-
-
-def basculer_pause_images() -> None:
-    st.session_state[IMAGE_PAUSE_KEY] = not st.session_state[IMAGE_PAUSE_KEY]
     st.session_state[IMAGE_CHANGEE_KEY] = time.monotonic()
 
 
 @st.fragment(run_every="5s")
 def afficher_carrousel() -> None:
     maintenant = time.monotonic()
-    if (
-        not st.session_state[IMAGE_PAUSE_KEY]
-        and maintenant - st.session_state[IMAGE_CHANGEE_KEY] >= 5
-    ):
+    if maintenant - st.session_state[IMAGE_CHANGEE_KEY] >= 5:
         st.session_state[INDEX_IMAGE_KEY] = (
             st.session_state[INDEX_IMAGE_KEY] + 1
         ) % len(IMAGES_ACCUEIL)
@@ -70,33 +45,6 @@ def afficher_carrousel() -> None:
     with st.container(key=f"bp_hero_image_{index}"):
         st.image(photo, alt=description, width="stretch")
         st.caption(f"{legende} · {index + 1}/{len(IMAGES_ACCUEIL)}")
-
-        precedent, pause, suivant = st.columns(3, gap="small")
-        with precedent:
-            st.button(
-                "Précédent",
-                icon=":material/arrow_back:",
-                key="bp_accueil_image_precedente",
-                on_click=afficher_image_precedente,
-                width="stretch",
-            )
-        with pause:
-            en_pause = st.session_state[IMAGE_PAUSE_KEY]
-            st.button(
-                "Reprendre" if en_pause else "Pause",
-                icon=":material/play_arrow:" if en_pause else ":material/pause:",
-                key="bp_accueil_pause_images",
-                on_click=basculer_pause_images,
-                width="stretch",
-            )
-        with suivant:
-            st.button(
-                "Suivant",
-                icon=":material/arrow_forward:",
-                key="bp_accueil_image_suivante",
-                on_click=afficher_image_suivante,
-                width="stretch",
-            )
 
 st.html(
     """
