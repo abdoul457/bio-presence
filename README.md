@@ -2,6 +2,8 @@
 
 Application Streamlit de pointage étudiant avec Supabase, cartes QR et lecteur d'empreintes R307.
 
+La page Accueil présente les principaux modes de pointage, donne accès au pointage et à l'espace responsable, et fait défiler trois photos du projet toutes les 5 secondes. Le carrousel peut aussi être piloté ou mis en pause.
+
 ## Prérequis
 
 - Python 3.11 ou plus récent
