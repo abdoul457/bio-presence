@@ -46,6 +46,8 @@ def afficher_carrousel() -> None:
         st.image(photo, alt=description, width="stretch")
         st.caption(f"{legende} · {index + 1}/{len(IMAGES_ACCUEIL)}")
 
+st.space("small")
+
 st.html(
     """
     <style>
@@ -79,11 +81,14 @@ st.html(
     """
 )
 
-st.space("medium")
-hero_copy, hero_photo = st.columns([1.05, 0.95], gap="large", vertical_alignment="center")
+hero_copy, hero_photo = st.columns(
+    [1.15, 0.85],
+    gap="medium",
+    vertical_alignment="center",
+)
 
 with hero_copy:
-    with st.container(key="bp_hero_copy"):
+    with st.container(key="bp_hero_copy", gap="small"):
         st.badge(
             "Le suivi des présences, simplement",
             icon=":material/school:",
@@ -99,32 +104,33 @@ with hero_copy:
             text_alignment="left",
         )
 
-        action, manager = st.columns(2, gap="small")
-        with action:
+        with st.container(
+            horizontal=True,
+            gap="small",
+            vertical_alignment="center",
+        ):
             st.page_link(
                 "vues/pointage.py",
-                label="Accéder au pointage",
+                label="**Accéder au pointage**",
                 icon=":material/fingerprint:",
-                width="stretch",
+                width="content",
             )
-        with manager:
             st.page_link(
                 "vues/connexion.py",
                 label="Espace responsable",
                 icon=":material/admin_panel_settings:",
-                width="stretch",
+                width="content",
             )
 
 with hero_photo:
     afficher_carrousel()
 
-st.space("large")
 st.header("Un parcours clair, de l’identification au suivi", icon=":material/auto_awesome:")
 st.caption(
     "Les outils essentiels pour organiser les séances et suivre les passages."
 )
 
-feature_columns = st.columns(3, gap="medium")
+feature_columns = st.columns(3, gap="small")
 features = [
     (
         feature_columns[0],
@@ -154,11 +160,11 @@ features = [
 
 for column, key, title, icon, description in features:
     with column:
-        with st.container(border=True, key=key):
+        with st.container(border=True, key=key, gap="small"):
             st.subheader(title, icon=icon)
             st.write(description)
 
-with st.container(border=True):
+with st.container(border=True, gap="small"):
     st.subheader("Pensée aussi pour la confidentialité", icon=":material/verified_user:")
     st.write(
         "Les modèles d’empreintes restent sur le lecteur R307 : l’application "
